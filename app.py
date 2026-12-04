@@ -33,9 +33,11 @@ if st.session_state.place:
 else:
     st.info("Choisissez un point sur la carte pour commencer.")
 
-birthday = st.date_input("Date de naissance", value=date(1990, 1, 1),
-                         min_value=EARLIEST, max_value=latest_available(),
-                         format="DD/MM/YYYY")
+year = st.selectbox("Année de naissance", range(latest_available().year, EARLIEST.year - 1, -1),
+                    index=latest_available().year - 1990)
+birthday = st.date_input("Jour et mois de naissance", value=date(year, 1, 1),
+                         min_value=date(year, 1, 1), max_value=min(date(year, 12, 31), latest_available()),
+                         format="DD/MM/YYYY", key=f"birthday_{year}")
 if st.button("Voir la météo de ce jour", type="primary", disabled=not st.session_state.place):
     try:
         p = st.session_state.place
