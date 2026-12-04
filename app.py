@@ -1,5 +1,6 @@
 """Quel temps faisait-il le jour de votre naissance ?"""
 
+import calendar
 from datetime import date
 
 import folium
@@ -33,11 +34,19 @@ if st.session_state.place:
 else:
     st.info("Choisissez un point sur la carte pour commencer.")
 
-year = st.selectbox("Année de naissance", range(latest_available().year, EARLIEST.year - 1, -1),
-                    index=latest_available().year - 1990)
-birthday = st.date_input("Jour et mois de naissance", value=date(year, 1, 1),
-                         min_value=date(year, 1, 1), max_value=min(date(year, 12, 31), latest_available()),
-                         format="DD/MM/YYYY", key=f"birthday_{year}")
+cutoff = latest_available()
+months = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août",
+          "Septembre", "Octobre", "Novembre", "Décembre")
+fields = st.columns(3)
+year = fields[0].selectbox("Année de naissance", range(cutoff.year, EARLIEST.year - 1, -1),
+                           index=cutoff.year - 1990)
+month = fields[1].selectbox("Mois de naissance", range(1, (cutoff.month if year == cutoff.year else 12) + 1),
+                            format_func=lambda value: months[value - 1])
+last_day = calendar.monthrange(year, month)[1]
+if year == cutoff.year and month == cutoff.month:
+    last_day = min(last_day, cutoff.day)
+day = fields[2].selectbox("Jour de naissance", range(1, last_day + 1))
+birthday = date(year, month, day)
 if st.button("Voir la météo de ce jour", type="primary", disabled=not st.session_state.place):
     try:
         p = st.session_state.place
