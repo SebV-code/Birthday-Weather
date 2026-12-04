@@ -1,17 +1,25 @@
 """Quel temps faisait-il le jour de votre naissance ?"""
 
-import calendar
-from datetime import date
-
 import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-from weather import EARLIEST, describe, get_weather, latest_available
+from weather import describe, get_weather, latest_available, parse_birthdate
 
 st.set_page_config(page_title="Météo de ma naissance", page_icon="☀️", layout="centered")
 st.title("☀️ La météo de votre naissance")
-st.write("Cliquez sur votre lieu de naissance sur la carte, puis choisissez votre date de naissance.")
+st.write("Saisissez votre date de naissance, puis touchez votre lieu de naissance sur la carte.")
+
+raw_date = st.text_input("Date de naissance", placeholder="JJ/MM/AAAA", max_chars=10,
+                         help="Par exemple 24/08/1985. Dates disponibles depuis le 01/01/1940.")
+birthday = None
+if raw_date:
+    try:
+        birthday = parse_birthdate(raw_date)
+    except ValueError as exc:
+        st.error(str(exc))
+else:
+    st.caption(f"Format JJ/MM/AAAA · Données disponibles jusqu'au {latest_available():%d/%m/%Y}.")
 
 if "place" not in st.session_state:
     st.session_state.place = None
@@ -22,7 +30,7 @@ map_view.fit_bounds([[41.2, -5.3], [51.1, 9.6]])
 if st.session_state.place:
     folium.Marker([st.session_state.place["lat"], st.session_state.place["lng"]],
                   tooltip="Lieu choisi").add_to(map_view)
-clicked = st_folium(map_view, height=440, width=None, key="birth_map",
+clicked = st_folium(map_view, height=300, width=None, key="birth_map",
                     returned_objects=["last_clicked"])
 if clicked and clicked.get("last_clicked"):
     point = clicked["last_clicked"]
@@ -34,20 +42,8 @@ if st.session_state.place:
 else:
     st.info("Choisissez un point sur la carte pour commencer.")
 
-cutoff = latest_available()
-months = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août",
-          "Septembre", "Octobre", "Novembre", "Décembre")
-fields = st.columns(3)
-year = fields[0].selectbox("Année de naissance", range(cutoff.year, EARLIEST.year - 1, -1),
-                           index=cutoff.year - 1990)
-month = fields[1].selectbox("Mois de naissance", range(1, (cutoff.month if year == cutoff.year else 12) + 1),
-                            format_func=lambda value: months[value - 1])
-last_day = calendar.monthrange(year, month)[1]
-if year == cutoff.year and month == cutoff.month:
-    last_day = min(last_day, cutoff.day)
-day = fields[2].selectbox("Jour de naissance", range(1, last_day + 1))
-birthday = date(year, month, day)
-if st.button("Voir la météo de ce jour", type="primary", disabled=not st.session_state.place):
+if st.button("Voir la météo de ce jour", type="primary", disabled=not (st.session_state.place and birthday)):
+    assert birthday is not None  # bouton désactivé si la date est absente ou invalide
     try:
         p = st.session_state.place
         with st.spinner("Recherche dans les archives météo…"):

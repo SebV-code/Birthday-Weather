@@ -1,6 +1,6 @@
 # Météo de ma naissance
 
-Une petite application Streamlit en français : choisissez un lieu de naissance en cliquant sur la carte de France, sélectionnez une date et découvrez les conditions météo estimées ce jour-là.
+Une petite application Streamlit en français : saisissez votre date de naissance au format JJ/MM/AAAA, choisissez votre lieu en touchant la carte et découvrez les conditions météo estimées ce jour-là.
 
 **Démo :** https://portfolio.vatinel.fr/birthday-weather/
 

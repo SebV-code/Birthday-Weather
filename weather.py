@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 import json
+import re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -14,6 +15,21 @@ DAILY = ("weather_code", "temperature_2m_max", "temperature_2m_min", "precipitat
 def latest_available(today=None):
     """ERA5 has a roughly five-day publication delay."""
     return (today or date.today()) - timedelta(days=5)
+
+
+def parse_birthdate(value, *, today=None):
+    """Parse a typed French date and enforce the available ERA5 interval."""
+    value = value.strip()
+    if not re.fullmatch(r"\d{2}/\d{2}/\d{4}", value):
+        raise ValueError("Saisissez la date au format JJ/MM/AAAA (ex. 24/08/1985).")
+    day, month, year = map(int, value.split("/"))
+    try:
+        birthday = date(year, month, day)
+    except ValueError as exc:
+        raise ValueError("Cette date n'existe pas. Vérifiez le jour et le mois.") from exc
+    if not EARLIEST <= birthday <= latest_available(today):
+        raise ValueError(f"Choisissez une date entre le 01/01/1940 et le {latest_available(today):%d/%m/%Y}.")
+    return birthday
 
 
 def describe(code):
